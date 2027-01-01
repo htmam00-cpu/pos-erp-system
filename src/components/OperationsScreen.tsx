@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   PackageX,
@@ -37,10 +37,16 @@ interface Props {
   purchases: Purchase[];
   onAddAccounts: (a: Account[]) => void;
   onPost: (p: Purchase) => void;
+  openPurchase: boolean;
+  onPurchaseOpened: () => void;
 }
 
 export default function OperationsScreen(props: Props) {
-  const [activeOp, setActiveOp] = useState<OpKind | null>(null);
+  const [activeOp, setActiveOp] = useState<OpKind | null>(props.openPurchase ? 'purchase' : null);
+  // نصفّر الطلب القادم من الرئيسية حتى لا يُعاد الفتح لاحقاً
+  useEffect(() => {
+    if (props.openPurchase) props.onPurchaseOpened();
+  }, [props]);
   const [done, setDone] = useState(false);
 
   const op = OPS.find((o) => o.id === activeOp);

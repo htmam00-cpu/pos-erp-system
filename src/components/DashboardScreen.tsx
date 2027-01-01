@@ -23,6 +23,7 @@ interface Props {
   items: Item[];
   accounts: Account[];
   onNavigate: (tab: Tab) => void;
+  onPurchase: () => void;
 }
 
 interface CardDef {
@@ -31,9 +32,10 @@ interface CardDef {
   icon: typeof Package;
   tab?: Tab;
   count?: number;
+  action?: () => void;
 }
 
-export default function DashboardScreen({ items, accounts, onNavigate }: Props) {
+export default function DashboardScreen({ items, accounts, onNavigate, onPurchase }: Props) {
   const [toast, setToast] = useState<string | null>(null);
 
   const soon = (msg = 'هذه الميزة قادمة قريباً') => {
@@ -53,10 +55,10 @@ export default function DashboardScreen({ items, accounts, onNavigate }: Props) 
       title: 'المستودعات والبطاقات',
       accent: 'border-r-sky-600',
       cards: [
-        { label: 'المستودع الرئيسي', sub: 'رئيسي / فرعي', icon: Warehouse },
+        { label: 'المستودعات', sub: 'رئيسي / فرعي', icon: Warehouse, tab: 'warehouses' },
         { label: 'المواد والأسعار', sub: 'إدارة المواد', icon: Package, tab: 'items', count: items.length },
-        { label: 'الموردون', sub: 'بطاقات الموردين', icon: Truck },
-        { label: 'الزبائن', sub: 'بطاقات الزبائن', icon: Users },
+        { label: 'الموردون', sub: 'بطاقات الموردين', icon: Truck, tab: 'suppliers' },
+        { label: 'الزبائن', sub: 'بطاقات الزبائن', icon: Users, tab: 'customers' },
       ],
     },
     {
@@ -64,7 +66,7 @@ export default function DashboardScreen({ items, accounts, onNavigate }: Props) 
       accent: 'border-r-amber-600',
       cards: [
         { label: 'فاتورة مبيعات', sub: 'نقطة البيع', icon: ShoppingCart, tab: 'pos' },
-        { label: 'فاتورة مشتريات', sub: 'تسجيل مشتريات', icon: Receipt },
+        { label: 'فاتورة مشتريات', sub: 'تسجيل مشتريات', icon: Receipt, action: onPurchase },
         { label: 'سند مناقلة', sub: 'بين المستودعات', icon: ArrowLeftRight },
         { label: 'سند تلف', sub: 'تسجيل التالف', icon: PackageX },
         { label: 'مرتجع مبيعات', sub: 'مرتجعات الزبائن', icon: Undo2 },
@@ -91,7 +93,8 @@ export default function DashboardScreen({ items, accounts, onNavigate }: Props) 
   ];
 
   const handleCard = (c: CardDef) => {
-    if (c.tab) onNavigate(c.tab);
+    if (c.action) c.action();
+    else if (c.tab) onNavigate(c.tab);
     else soon();
   };
 
@@ -117,7 +120,7 @@ export default function DashboardScreen({ items, accounts, onNavigate }: Props) 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {g.cards.map((c) => {
               const Icon = c.icon;
-              const active = !!c.tab;
+              const active = !!(c.tab || c.action);
               return (
                 <button
                   key={c.label}

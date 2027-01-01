@@ -35,7 +35,8 @@ export default function PurchaseInvoice({ items, accounts, purchases, onAddAccou
   const [pay, setPay] = useState<'نقدي' | 'آجل'>('نقدي');
   const [supplier, setSupplier] = useState('');
   const [newSupplier, setNewSupplier] = useState('');
-  const [warehouse, setWarehouse] = useState(WAREHOUSES[0]);
+  const [warehouse, setWarehouse] = useState(() => accounts.find((a) => a.parent_code === STOCK)?.name ?? WAREHOUSES[0]);
+  const stores = accounts.filter((a) => a.parent_code === STOCK).map((a) => a.name);
   const [note, setNote] = useState('');
   const [lines, setLines] = useState([{ item_code: '', qty: '', price: '' }]);
   const [error, setError] = useState('');
@@ -147,7 +148,7 @@ export default function PurchaseInvoice({ items, accounts, purchases, onAddAccou
       <div>
         <label className="field-label">المستودع المستلم</label>
         <select className="field-input" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-          {WAREHOUSES.map((w) => <option key={w}>{w}</option>)}
+          {(stores.length ? stores : WAREHOUSES).map((w) => <option key={w}>{w}</option>)}
         </select>
       </div>
 
