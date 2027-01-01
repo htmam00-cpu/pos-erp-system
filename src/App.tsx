@@ -16,6 +16,8 @@ import RecordScreen from '@/components/RecordScreen';
 import ItemsScreen from '@/components/ItemsScreen';
 import ReportsScreen from '@/components/ReportsScreen';
 import AccountsScreen from '@/components/AccountsScreen';
+import CardsScreen, { CARD_KINDS, isCardKind } from '@/components/CardsScreen';
+import { suggestChildCode } from '@/accounts';
 import DashboardScreen from '@/components/DashboardScreen';
 import OperationsScreen from '@/components/OperationsScreen';
 
@@ -34,6 +36,7 @@ export default function App() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
 
+  const [openPurchase, setOpenPurchase] = useState(false);
   const [purchases, setPurchases] = useState<Purchase[]>(() => storage.loadPurchases());
 
   const addAccounts = (added: Account[]) => {
@@ -51,6 +54,51 @@ export default function App() {
       return next;
     });
   };
+
+  const addCard = (parent: string, name: string) =>
+    addAccounts([{
+      code: suggestChildCode(accounts, parent),
+      name,
+      parent_code: parent,
+      account_kind: 'فرعي',
+      nature: parent === CARD_KINDS.suppliers.parent ? 'دائن' : 'مدين',
+    }]);
+
+  // تعديل الاسم يحدّث الحساب وأسماءه المحفوظة في فواتير الشراء
+  const renameCard = (code: string, name: string) => {
+    const old = accounts.find((a) => a.code === code);
+    if (!old) return;
+    setAccounts((prev) => {
+      const next = prev.map((a) => (a.code === code ? { ...a, name } : a));
+      accountStorage.save(next);
+      return next;
+    });
+    setPurchases((prev) => {
+      const next = prev.map((p) => ({
+        ...p,
+        supplier_name: p.supplier_code === code ? name : p.supplier_name,
+        warehouse: old.parent_code === CARD_KINDS.warehouses.parent && p.warehouse === old.name ? name : p.warehouse,
+      }));
+      storage.savePurchases(next);
+      return next;
+    });
+  };
+
+  // المستودع الرئيسي يُنشأ مرة واحدة إذا لم يوجد أي مستودع
+  useEffect(() => {
+    const parent = CARD_KINDS.warehouses.parent;
+    if (accounts.length && !accounts.some((a) => a.parent_code === parent))
+      addCard(parent, 'المستودع الرئيسي');
+  }, [accounts]);
+
+  // حسابات لا يجوز حذفها: الآباء، الصندوق، البطاقات، وكل حساب عليه حركة
+  const parents = Object.values(CARD_KINDS).map((k) => k.parent);
+  const lockedCodes = new Set([
+    '111',
+    ...parents,
+    ...accounts.filter((a) => parents.includes(a.parent_code ?? '')).map((a) => a.code),
+    ...purchases.flatMap((p) => p.journal.map((j) => j.account_code)),
+  ]);
 
   // ترحيل الشراء: نحدّث "آخر سعر شراء" فقط، دون التكلفة القديمة أو سعر البيع
   const postPurchase = (p: Purchase) => {
@@ -168,7 +216,8 @@ export default function App() {
       {/* المحتوى */}
       <main className="flex-1 px-4 pt-4 pb-24">
         {tab === 'home' && (
-          <DashboardScreen items={items} accounts={accounts} onNavigate={setTab} />
+          <DashboardScreen items={items} accounts={accounts}  onNavigate={setTab}
+            onPurchase={() => { setOpenPurchase(true); setTab('ops'); }} />
         )}
         {tab === 'pos' && (
           <RecordScreen
@@ -182,14 +231,19 @@ export default function App() {
           />
         )}
         {tab === 'ops' && <OperationsScreen
+            openPurchase={openPurchase}
+            onPurchaseOpened={() => setOpenPurchase(false)}
             items={items}
             accounts={accounts}
             purchases={purchases}
             onAddAccounts={addAccounts}
             onPost={postPurchase}
           />}
+        {isCardKind(tab) && (
+          <CardsScreen key={tab} kind={tab} accounts={accounts} onAdd={addCard} onRename={renameCard} />
+        )}
         {tab === 'items' && <ItemsScreen items={items} onSave={saveItem} />}
-        {tab === 'accounts' && <AccountsScreen accounts={accounts} setAccounts={setAccounts} />}
+        {tab === 'accounts' && <AccountsScreen accounts={accounts} setAccounts={setAccounts} locked={lockedCodes} />}
         {tab === 'reports' && (
           <ReportsScreen
             items={items}
@@ -209,7 +263,7 @@ export default function App() {
       <nav className="fixed bottom-0 inset-x-0 z-30 mx-auto max-w-md sm:max-w-3xl bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
         <div className="flex">
           {TABS.map(({ id, label, icon: Icon }) => {
-            const active = tab === id || (id === 'home' && (tab === 'items' || tab === 'accounts'));
+            const active = tab === id || (id === 'home' && (tab === 'items' || tab === 'accounts' || isCardKind(tab)));
             return (
               <button
                 key={id}

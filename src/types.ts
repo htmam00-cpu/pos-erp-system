@@ -39,7 +39,7 @@ export interface Account {
   nature: AccountNature;
 }
 
-export type Tab = 'home' | 'pos' | 'ops' | 'reports' | 'items' | 'accounts';
+export type Tab = 'home' | 'pos' | 'ops' | 'reports' | 'items' | 'accounts' | 'warehouses' | 'customers' | 'suppliers';
 
 export type PayType = 'نقدي' | 'آجل';
 
