@@ -1,1 +1,61 @@
+export type Category = string;
 
+export interface Item {
+  item_code: string;
+  item_name: string;
+  category: Category;
+  unit_cost: number;
+  sale_price: number;
+}
+
+export interface Sale {
+  sale_id: string;
+  sale_date: string; // YYYY-MM-DD
+  item_code: string;
+  qty: number;
+  unit_cost: number; // يُسحب تلقائياً في الخلفية
+  sale_price: number;
+}
+
+export type ExpenseCategory = 'تشغيلية' | 'صيانة' | 'ضيافة' | 'أخرى';
+
+export interface Expense {
+  expense_id: string;
+  expense_date: string; // YYYY-MM-DD
+  expense_title: string;
+  category: ExpenseCategory;
+  amount: number;
+}
+
+export type AccountKind = 'تجميعي' | 'فرعي';
+export type AccountNature = 'مدين' | 'دائن';
+
+export interface Account {
+  code: string;
+  name: string;
+  parent_code: string | null;
+  account_kind: AccountKind;
+  nature: AccountNature;
+}
+
+export type Tab = 'home' | 'pos' | 'ops' | 'reports' | 'items' | 'accounts';
+
+export type PayType = 'نقدي' | 'آجل';
+
+export interface InvoiceLine {
+  item_code: string;
+  qty: number;
+  unit_cost: number;
+  sale_price: number;
+}
+
+export interface Invoice {
+  invoice_no: string;
+  invoice_date: string; // YYYY-MM-DD
+  pay_type: PayType;
+  customer_name: string | null;
+  lines: InvoiceLine[];
+  total: number;
+  cost: number;
+  profit: number;
+}

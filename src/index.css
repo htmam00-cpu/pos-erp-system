@@ -1,1 +1,58 @@
-/* index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-slate-100 text-slate-800;
+    font-family: 'Segoe UI', Tahoma, 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif;
+  }
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  /* أرقام عربية مقروءة في الحقول الرقمية */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@layer components {
+  .field-label {
+    @apply block text-sm font-semibold text-slate-600 mb-1.5;
+  }
+  .field-input {
+    @apply w-full min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-800
+      placeholder:text-slate-400 shadow-sm transition
+      focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none;
+  }
+  .btn-primary {
+    @apply w-full min-h-12 rounded-xl bg-emerald-600 text-white text-base font-bold shadow-md
+      shadow-emerald-600/25 transition active:scale-[0.98]
+      hover:bg-emerald-700 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-slate-200/70;
+  }
+  .tab-btn {
+    @apply flex-1 flex items-center justify-center gap-2 min-h-12 rounded-xl text-base font-bold transition;
+  }
+}
