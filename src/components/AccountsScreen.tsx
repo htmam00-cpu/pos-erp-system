@@ -42,6 +42,7 @@ import {
 interface Props {
   accounts: Account[];
   setAccounts: (next: Account[]) => void;
+  locked: Set<string>;
 }
 
 const kindBadge = (kind: AccountKind) =>
@@ -68,7 +69,7 @@ const natureBadge = (nature: AccountNature) =>
 
 const ROOT_ICONS = [Wallet, Landmark, Landmark, TrendingDown, Receipt];
 
-export default function AccountsScreen({ accounts, setAccounts }: Props) {
+export default function AccountsScreen({ accounts, setAccounts, locked }: Props) {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [showForm, setShowForm] = useState(false);
@@ -161,7 +162,7 @@ export default function AccountsScreen({ accounts, setAccounts }: Props) {
   };
 
   const remove = (code: string) => {
-    if (!canDeleteAccount(accounts, code)) return;
+    if (locked.has(code) || !canDeleteAccount(accounts, code)) return;
     const next = accounts.filter((a) => a.code !== code);
     setAccounts(next);
     accountStorage.save(next);
@@ -203,7 +204,7 @@ export default function AccountsScreen({ accounts, setAccounts }: Props) {
               {natureBadge(n.nature)}
             </div>
           </div>
-          {canDeleteAccount(accounts, n.code) ? (
+          {!locked.has(n.code) && canDeleteAccount(accounts, n.code) ? (
             <button
               type="button"
               onClick={() => remove(n.code)}
