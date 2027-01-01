@@ -9,6 +9,8 @@ import {
   Check,
 } from 'lucide-react';
 import { todayISO, fmt } from '@/data';
+import { Account, Item, Purchase } from '@/types';
+import PurchaseInvoice from './PurchaseInvoice';
 
 type OpKind = 'purchase' | 'transfer' | 'damage' | 'salesReturn' | 'purchaseReturn' | 'stock';
 
@@ -29,7 +31,15 @@ const OPS: OpDef[] = [
   { id: 'stock', label: 'تقرير الجرد', icon: ClipboardList, desc: 'أرصدة المواد في المستودعات', color: 'text-slate-700 bg-slate-50 border-slate-200' },
 ];
 
-export default function OperationsScreen() {
+interface Props {
+  items: Item[];
+  accounts: Account[];
+  purchases: Purchase[];
+  onAddAccounts: (a: Account[]) => void;
+  onPost: (p: Purchase) => void;
+}
+
+export default function OperationsScreen(props: Props) {
   const [activeOp, setActiveOp] = useState<OpKind | null>(null);
   const [done, setDone] = useState(false);
 
@@ -82,7 +92,7 @@ export default function OperationsScreen() {
             onClick={close}
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
           />
-          <div className="relative w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 space-y-4 shadow-2xl animate-[slideUp_.25s_ease-out]">
+          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl p-5 pb-8 space-y-4 shadow-2xl animate-[slideUp_.25s_ease-out]">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-slate-800">{op.label}</h3>
               <button type="button" onClick={close} className="p-2 rounded-full bg-slate-100 text-slate-500">
@@ -93,6 +103,28 @@ export default function OperationsScreen() {
               <div className="py-8 flex flex-col items-center gap-3 text-emerald-600">
                 <Check className="w-12 h-12" />
                 <p className="font-bold">تم تسجيل العملية بنجاح</p>
+              </div>
+            ) : activeOp === 'purchase' ? (
+              <PurchaseInvoice {...props} onPost={(p) => { props.onPost(p); submit(); }} />
+            ) : activeOp === 'stock' ? (
+              <div className="space-y-2">
+                <p className="text-xs text-amber-700">الرصيد هنا = المشتريات المرحّلة فقط، والمبيعات لا تُطرح بعد.</p>
+                {props.purchases.length === 0 && <p className="text-sm text-slate-400">لا توجد حركات بعد</p>}
+                {props.items.map((it) => {
+                  const moves = props.purchases.flatMap((p) =>
+                    p.lines.filter((l) => l.item_code === it.item_code).map((l) => ({ p, l })));
+                  if (!moves.length) return null;
+                  return (
+                    <details key={it.item_code} className="rounded-xl border border-slate-200 p-3 text-sm">
+                      <summary className="font-bold">{it.item_name}: {moves.reduce((s, m) => s + m.l.qty, 0)}</summary>
+                      {moves.map(({ p, l }, i) => (
+                        <p key={i} className="text-xs text-slate-500 mt-1">
+                          دخول {l.qty} × {fmt(l.price)} — {p.invoice_no} — {p.invoice_date} — {p.warehouse}
+                        </p>
+                      ))}
+                    </details>
+                  );
+                })}
               </div>
             ) : (
               <>

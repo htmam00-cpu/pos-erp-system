@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { TrendingUp, PiggyBank, Receipt, Wallet, FileText, Coins, CreditCard, Banknote, DatabaseBackup } from 'lucide-react';
-import { Item, Sale, Expense, Invoice } from '@/types';
+import { Item, Sale, Expense, Invoice, Account, Purchase } from '@/types';
 import { todayISO, fmt, formatDateAr } from '@/data';
 
 interface Props {
@@ -10,9 +10,12 @@ interface Props {
   invoices: Invoice[];
   onClearInvoices: () => void;
   onImport?: (invoices: Invoice[]) => void;
+  accounts: Account[];
+  purchases: Purchase[];
+  onImportPurchases: (p: Purchase[], a: Account[]) => void;
 }
 
-export default function ReportsScreen({ items, sales, expenses, invoices, onClearInvoices, onImport }: Props) {
+export default function ReportsScreen({ items, sales, expenses, invoices, onClearInvoices, onImport, accounts, purchases, onImportPurchases }: Props) {
   const [date, setDate] = useState(todayISO());
 
   const daySales = sales.filter((s) => s.sale_date === date);
@@ -39,7 +42,7 @@ export default function ReportsScreen({ items, sales, expenses, invoices, onClea
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportJSON = () => {
-    const data = JSON.stringify({ items, sales, expenses, invoices }, null, 2);
+    const data = JSON.stringify({ items, sales, expenses, invoices, purchases, accounts }, null, 2);
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -57,6 +60,8 @@ export default function ReportsScreen({ items, sales, expenses, invoices, onClea
         const parsed = JSON.parse(reader.result as string);
         if (Array.isArray(parsed?.invoices)) {
           onImport?.(parsed.invoices);
+          if (Array.isArray(parsed.purchases))
+            onImportPurchases(parsed.purchases, Array.isArray(parsed.accounts) ? parsed.accounts : []);
           showToast('تم استيراد البيانات بنجاح');
         } else {
           showToast('ملف غير صالح');
@@ -111,6 +116,12 @@ export default function ReportsScreen({ items, sales, expenses, invoices, onClea
       cls: report.netProfit >= 0
         ? 'text-white bg-gradient-to-l from-emerald-600 to-teal-600 border-emerald-600'
         : 'text-white bg-gradient-to-l from-rose-600 to-red-600 border-rose-600',
+    },
+    {
+      label: 'مشتريات اليوم المحدد',
+      value: purchases.filter((p) => p.invoice_date === date).reduce((s, p) => s + p.total, 0),
+      icon: Receipt,
+      cls: 'text-sky-700 bg-sky-50 border-sky-200',
     },
   ];
 
