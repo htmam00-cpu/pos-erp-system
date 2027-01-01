@@ -9,7 +9,7 @@ import {
   FileText,
   Store,
 } from 'lucide-react';
-import { Account, Item, Sale, Expense, Tab, Invoice, InvoiceLine } from '@/types';
+import { Account, Item, Sale, Expense, Tab, Invoice, InvoiceLine, Purchase } from '@/types';
 import { storage, todayISO, formatDateAr } from '@/data';
 import { accountStorage } from '@/accounts';
 import RecordScreen from '@/components/RecordScreen';
@@ -34,6 +34,37 @@ export default function App() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
 
+  const [purchases, setPurchases] = useState<Purchase[]>(() => storage.loadPurchases());
+
+  const addAccounts = (added: Account[]) => {
+    setAccounts((prev) => {
+      const next = [...prev, ...added.filter((a) => !prev.some((p) => p.code === a.code))];
+      accountStorage.save(next);
+      return next;
+    });
+  };
+
+  const addPurchases = (added: Purchase[]) => {
+    setPurchases((prev) => {
+      const next = [...added.filter((a) => !prev.some((p) => p.invoice_no === a.invoice_no)), ...prev];
+      storage.savePurchases(next);
+      return next;
+    });
+  };
+
+  // ترحيل الشراء: نحدّث "آخر سعر شراء" فقط، دون التكلفة القديمة أو سعر البيع
+  const postPurchase = (p: Purchase) => {
+    addPurchases([p]);
+    setItems((prev) => {
+      const next = prev.map((i) => {
+        const line = p.lines.find((l) => l.item_code === i.item_code);
+        return line ? { ...i, last_purchase_price: line.price } : i;
+      });
+      storage.saveItems(next);
+      return next;
+    });
+  };
+
   useEffect(() => {
     setItems(storage.loadItems());
     setSales(storage.loadSales());
@@ -46,7 +77,7 @@ export default function App() {
     setItems((prev) => {
       const exists = prev.some((i) => i.item_code === item.item_code);
       const next = exists
-        ? prev.map((i) => (i.item_code === item.item_code ? item : i))
+        ? prev.map((i) => (i.item_code === item.item_code ? { ...i, ...item } : i))
         : [item, ...prev];
       storage.saveItems(next);
       return next;
@@ -150,7 +181,13 @@ export default function App() {
             onCloseInvoice={closeInvoice}
           />
         )}
-        {tab === 'ops' && <OperationsScreen />}
+        {tab === 'ops' && <OperationsScreen
+            items={items}
+            accounts={accounts}
+            purchases={purchases}
+            onAddAccounts={addAccounts}
+            onPost={postPurchase}
+          />}
         {tab === 'items' && <ItemsScreen items={items} onSave={saveItem} />}
         {tab === 'accounts' && <AccountsScreen accounts={accounts} setAccounts={setAccounts} />}
         {tab === 'reports' && (
@@ -161,6 +198,9 @@ export default function App() {
             invoices={invoices}
             onClearInvoices={clearInvoices}
             onImport={importInvoices}
+            accounts={accounts}
+            purchases={purchases}
+            onImportPurchases={(p, acc) => { addPurchases(p); addAccounts(acc); }}
           />
         )}
       </main>

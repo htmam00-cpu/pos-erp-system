@@ -6,6 +6,7 @@ export interface Item {
   category: Category;
   unit_cost: number;
   sale_price: number;
+  last_purchase_price?: number;
 }
 
 export interface Sale {
@@ -58,4 +59,20 @@ export interface Invoice {
   total: number;
   cost: number;
   profit: number;
+}
+
+export interface JournalLine { account_code: string; debit: number; credit: number; }
+
+export interface Purchase {
+  invoice_no: string;
+  invoice_date: string;
+  invoice_time: string;
+  pay_type: PayType;
+  supplier_code: string;
+  supplier_name: string;
+  warehouse: string;
+  note: string;
+  lines: { item_code: string; qty: number; price: number }[];
+  total: number;
+  journal: JournalLine[];
 }
