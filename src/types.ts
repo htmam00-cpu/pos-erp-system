@@ -7,6 +7,7 @@ export interface Item {
   unit_cost: number;
   sale_price: number;
   last_purchase_price?: number;
+  unit?: string;
 }
 
 export interface Sale {
@@ -39,7 +40,7 @@ export interface Account {
   nature: AccountNature;
 }
 
-export type Tab = 'home' | 'pos' | 'ops' | 'reports' | 'items' | 'accounts' | 'warehouses' | 'customers' | 'suppliers';
+export type Tab = 'home' | 'pos' | 'ops' | 'reports' | 'items' | 'accounts' | 'warehouses' | 'customers' | 'suppliers' | VoucherType;
 
 export type PayType = 'نقدي' | 'آجل';
 
@@ -75,4 +76,14 @@ export interface Purchase {
   lines: { item_code: string; qty: number; price: number }[];
   total: number;
   journal: JournalLine[];
+}
+
+export type VoucherType = 'transfer' | 'damage' | 'purchase_return' | 'sales_return';
+
+export interface Voucher {
+  no: string; type: VoucherType; date: string; time: string; currency: 'SY';
+  warehouse_code: string; to_code?: string; pay_type?: PayType; party_code?: string;
+  reason?: string; ref: string; note: string;
+  lines: { item_code: string; qty: number; price: number; cost: number }[];
+  total: number; journal: JournalLine[];
 }

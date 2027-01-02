@@ -9,13 +9,14 @@ import {
   FileText,
   Store,
 } from 'lucide-react';
-import { Account, Item, Sale, Expense, Tab, Invoice, InvoiceLine, Purchase } from '@/types';
+import { Account, Item, Sale, Expense, Tab, Invoice, InvoiceLine, Purchase, Voucher } from '@/types';
 import { storage, todayISO, formatDateAr } from '@/data';
 import { accountStorage } from '@/accounts';
 import RecordScreen from '@/components/RecordScreen';
 import ItemsScreen from '@/components/ItemsScreen';
 import ReportsScreen from '@/components/ReportsScreen';
 import AccountsScreen from '@/components/AccountsScreen';
+import VoucherScreen, { VOUCHERS } from '@/components/VoucherScreen';
 import CardsScreen, { CARD_KINDS, isCardKind } from '@/components/CardsScreen';
 import { suggestChildCode } from '@/accounts';
 import DashboardScreen from '@/components/DashboardScreen';
@@ -54,6 +55,16 @@ export default function App() {
       return next;
     });
   };
+
+  const [vouchers, setVouchers] = useState<Voucher[]>(() => storage.loadVouchers());
+  const addVouchers = (added: Voucher[]) => {
+    setVouchers((prev) => {
+      const next = [...added.filter((a) => !prev.some((v) => v.no === a.no)), ...prev];
+      storage.saveVouchers(next);
+      return next;
+    });
+  };
+  const isVoucher = (t: string): t is keyof typeof VOUCHERS => t in VOUCHERS;
 
   const addCard = (parent: string, name: string) =>
     addAccounts([{
@@ -97,7 +108,7 @@ export default function App() {
     '111',
     ...parents,
     ...accounts.filter((a) => parents.includes(a.parent_code ?? '')).map((a) => a.code),
-    ...purchases.flatMap((p) => p.journal.map((j) => j.account_code)),
+    ...[...purchases, ...vouchers].flatMap((p) => p.journal.map((j) => j.account_code)),
   ]);
 
   // ترحيل الشراء: نحدّث "آخر سعر شراء" فقط، دون التكلفة القديمة أو سعر البيع
@@ -231,6 +242,8 @@ export default function App() {
           />
         )}
         {tab === 'ops' && <OperationsScreen
+            vouchers={vouchers}
+            onOpen={setTab}
             openPurchase={openPurchase}
             onPurchaseOpened={() => setOpenPurchase(false)}
             items={items}
@@ -239,6 +252,10 @@ export default function App() {
             onAddAccounts={addAccounts}
             onPost={postPurchase}
           />}
+        {isVoucher(tab) && (
+          <VoucherScreen key={tab} type={tab} items={items} accounts={accounts} purchases={purchases}
+            vouchers={vouchers} onAddAccounts={addAccounts} onSave={(v) => addVouchers([v])} />
+        )}
         {isCardKind(tab) && (
           <CardsScreen key={tab} kind={tab} accounts={accounts} onAdd={addCard} onRename={renameCard} />
         )}
@@ -254,6 +271,8 @@ export default function App() {
             onImport={importInvoices}
             accounts={accounts}
             purchases={purchases}
+            vouchers={vouchers}
+            onImportVouchers={addVouchers}
             onImportPurchases={(p, acc) => { addPurchases(p); addAccounts(acc); }}
           />
         )}

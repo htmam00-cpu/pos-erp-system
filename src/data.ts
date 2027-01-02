@@ -1,4 +1,4 @@
-import { Item, Sale, Expense, ExpenseCategory, Invoice, Purchase } from '@/types';
+import { Item, Sale, Expense, ExpenseCategory, Invoice, Purchase, Voucher } from '@/types';
 
 export const todayISO = (): string => new Date().toISOString().slice(0, 10);
 
@@ -43,6 +43,7 @@ const KEYS = {
   expenses: 'pos_expenses',
   invoices: 'pos_invoices',
   purchases: 'pos_purchases',
+  vouchers: 'pos_vouchers',
 } as const;
 
 function load<T>(key: string, fallback: T): T {
@@ -74,6 +75,8 @@ export const storage = {
   saveInvoices: (inv: Invoice[]) => save(KEYS.invoices, inv),
   loadPurchases: (): Purchase[] => load<Purchase[]>(KEYS.purchases, []),
   savePurchases: (p: Purchase[]) => save(KEYS.purchases, p),
+  loadVouchers: (): Voucher[] => load<Voucher[]>(KEYS.vouchers, []),
+  saveVouchers: (v: Voucher[]) => save(KEYS.vouchers, v),
   newId: uid,
 };
 
