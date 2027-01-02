@@ -67,10 +67,10 @@ export default function DashboardScreen({ items, accounts, onNavigate, onPurchas
       cards: [
         { label: 'فاتورة مبيعات', sub: 'نقطة البيع', icon: ShoppingCart, tab: 'pos' },
         { label: 'فاتورة مشتريات', sub: 'تسجيل مشتريات', icon: Receipt, action: onPurchase },
-        { label: 'سند مناقلة', sub: 'بين المستودعات', icon: ArrowLeftRight },
-        { label: 'سند تلف', sub: 'تسجيل التالف', icon: PackageX },
-        { label: 'مرتجع مبيعات', sub: 'مرتجعات الزبائن', icon: Undo2 },
-        { label: 'مرتجع مشتريات', sub: 'مرتجعات الموردين', icon: Undo2 },
+        { label: 'سند مناقلة', tab: 'transfer', sub: 'بين المستودعات', icon: ArrowLeftRight },
+        { label: 'سند تلف', tab: 'damage', sub: 'تسجيل التالف', icon: PackageX },
+        { label: 'مرتجع مبيعات', tab: 'sales_return', sub: 'مرتجعات الزبائن', icon: Undo2 },
+        { label: 'مرتجع مشتريات', tab: 'purchase_return', sub: 'مرتجعات الموردين', icon: Undo2 },
       ],
     },
     {

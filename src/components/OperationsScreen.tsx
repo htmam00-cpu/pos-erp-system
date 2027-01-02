@@ -8,8 +8,9 @@ import {
   ClipboardList,
   Check,
 } from 'lucide-react';
-import { todayISO, fmt } from '@/data';
-import { Account, Item, Purchase } from '@/types';
+import { todayISO } from '@/data';
+import { Account, Item, Purchase, Tab, Voucher } from '@/types';
+import { balances, unitOf } from '@/stock';
 import PurchaseInvoice from './PurchaseInvoice';
 
 type OpKind = 'purchase' | 'transfer' | 'damage' | 'salesReturn' | 'purchaseReturn' | 'stock';
@@ -37,6 +38,8 @@ interface Props {
   purchases: Purchase[];
   onAddAccounts: (a: Account[]) => void;
   onPost: (p: Purchase) => void;
+  vouchers: Voucher[];
+  onOpen: (t: Tab) => void;
   openPurchase: boolean;
   onPurchaseOpened: () => void;
 }
@@ -77,7 +80,12 @@ export default function OperationsScreen(props: Props) {
             <button
               key={o.id}
               type="button"
-              onClick={() => setActiveOp(o.id)}
+              onClick={() => {
+                if (o.id === 'transfer' || o.id === 'damage') props.onOpen(o.id);
+                else if (o.id === 'salesReturn') props.onOpen('sales_return');
+                else if (o.id === 'purchaseReturn') props.onOpen('purchase_return');
+                else setActiveOp(o.id);
+              }}
               className={`card p-4 text-right flex flex-col gap-2 min-h-28 active:scale-[0.98] transition hover:shadow-md`}
             >
               <span className={`w-9 h-9 rounded-lg border flex items-center justify-center ${o.color}`}>
@@ -114,21 +122,15 @@ export default function OperationsScreen(props: Props) {
               <PurchaseInvoice {...props} onPost={(p) => { props.onPost(p); submit(); }} />
             ) : activeOp === 'stock' ? (
               <div className="space-y-2">
-                <p className="text-xs text-amber-700">الرصيد هنا = المشتريات المرحّلة فقط، والمبيعات لا تُطرح بعد.</p>
-                {props.purchases.length === 0 && <p className="text-sm text-slate-400">لا توجد حركات بعد</p>}
-                {props.items.map((it) => {
-                  const moves = props.purchases.flatMap((p) =>
-                    p.lines.filter((l) => l.item_code === it.item_code).map((l) => ({ p, l })));
-                  if (!moves.length) return null;
+                <p className="text-xs text-amber-700">الرصيد من المشتريات والسندات، ومبيعات نقطة البيع لا تُطرح بعد.</p>
+                {[...balances(props.accounts, props.purchases, props.vouchers)].map(([key, b]) => {
+                  const [wh, code] = key.split('|');
+                  const it = props.items.find((x) => x.item_code === code);
                   return (
-                    <details key={it.item_code} className="rounded-xl border border-slate-200 p-3 text-sm">
-                      <summary className="font-bold">{it.item_name}: {moves.reduce((s, m) => s + m.l.qty, 0)}</summary>
-                      {moves.map(({ p, l }, i) => (
-                        <p key={i} className="text-xs text-slate-500 mt-1">
-                          دخول {l.qty} × {fmt(l.price)} — {p.invoice_no} — {p.invoice_date} — {p.warehouse}
-                        </p>
-                      ))}
-                    </details>
+                    <p key={key} className="rounded-xl border border-slate-200 p-3 text-sm flex justify-between">
+                      <span>{it?.item_name ?? code} — {props.accounts.find((a) => a.code === wh)?.name ?? wh}</span>
+                      <b>{b.qty} {unitOf(it)}</b>
+                    </p>
                   );
                 })}
               </div>

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { TrendingUp, PiggyBank, Receipt, Wallet, FileText, Coins, CreditCard, Banknote, DatabaseBackup } from 'lucide-react';
-import { Item, Sale, Expense, Invoice, Account, Purchase } from '@/types';
+import { Item, Sale, Expense, Invoice, Account, Purchase, Voucher } from '@/types';
 import { todayISO, fmt, formatDateAr } from '@/data';
 
 interface Props {
@@ -12,10 +12,12 @@ interface Props {
   onImport?: (invoices: Invoice[]) => void;
   accounts: Account[];
   purchases: Purchase[];
+  vouchers: Voucher[];
+  onImportVouchers: (v: Voucher[]) => void;
   onImportPurchases: (p: Purchase[], a: Account[]) => void;
 }
 
-export default function ReportsScreen({ items, sales, expenses, invoices, onClearInvoices, onImport, accounts, purchases, onImportPurchases }: Props) {
+export default function ReportsScreen({ items, sales, expenses, invoices, onClearInvoices, onImport, accounts, purchases, onImportPurchases, vouchers, onImportVouchers }: Props) {
   const [date, setDate] = useState(todayISO());
 
   const daySales = sales.filter((s) => s.sale_date === date);
@@ -42,7 +44,7 @@ export default function ReportsScreen({ items, sales, expenses, invoices, onClea
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportJSON = () => {
-    const data = JSON.stringify({ items, sales, expenses, invoices, purchases, accounts }, null, 2);
+    const data = JSON.stringify({ items, sales, expenses, invoices, purchases, vouchers, accounts }, null, 2);
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -60,6 +62,7 @@ export default function ReportsScreen({ items, sales, expenses, invoices, onClea
         const parsed = JSON.parse(reader.result as string);
         if (Array.isArray(parsed?.invoices)) {
           onImport?.(parsed.invoices);
+          if (Array.isArray(parsed.vouchers)) onImportVouchers(parsed.vouchers);
           if (Array.isArray(parsed.purchases))
             onImportPurchases(parsed.purchases, Array.isArray(parsed.accounts) ? parsed.accounts : []);
           showToast('تم استيراد البيانات بنجاح');

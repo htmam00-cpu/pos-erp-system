@@ -8,7 +8,7 @@ interface Props {
   onSave: (item: Item) => void;
 }
 
-const emptyForm = { item_code: '', item_name: '', category: '', unit_cost: '', sale_price: '' };
+const emptyForm = { item_code: '', item_name: '', category: '', unit_cost: '', sale_price: '', unit: '' };
 
 export default function ItemsScreen({ items, onSave }: Props) {
   const [query, setQuery] = useState('');
@@ -40,6 +40,7 @@ export default function ItemsScreen({ items, onSave }: Props) {
       category: item.category,
       unit_cost: String(item.unit_cost),
       sale_price: String(item.sale_price),
+      unit: item.unit ?? '',
     });
   };
 
@@ -86,6 +87,7 @@ export default function ItemsScreen({ items, onSave }: Props) {
       category: form.category.trim() || 'عام',
       unit_cost,
       sale_price,
+      unit: form.unit.trim() || 'قطعة',
     });
     closeForm();
   };
@@ -287,6 +289,7 @@ export default function ItemsScreen({ items, onSave }: Props) {
               </div>
             </div>
 
+            <input className="field-input" placeholder="الوحدة (قطعة، كيلو، علبة...)" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
             <button type="button" onClick={submit} disabled={!formValid} className="btn-primary">
               حفظ
             </button>
